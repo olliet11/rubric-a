@@ -32,16 +32,26 @@ export interface ProjectStats {
   labels_total: number
 }
 
+export type Modality = 'image' | 'text' | 'video' | 'audio'
+
 export interface Project {
   id: number
   name: string
   description: string
-  modality: 'image' | 'text' | 'video' | 'audio'
+  modality: Modality
   label_config: LabelConfig
   guidelines: string
   featured: boolean
   created_at: string
   stats: ProjectStats
+}
+
+export interface NewProject {
+  name: string
+  modality: Modality
+  description?: string
+  guidelines?: string
+  labels?: { name: string; color: string; hotkey?: string | null }[]
 }
 
 export interface ResultValue {

@@ -4,6 +4,7 @@ import type {
   DataSource,
   HealthStatus,
   Job,
+  NewProject,
   Prediction,
   Project,
   ResultItem,
@@ -32,6 +33,8 @@ export const api = {
   dashboard: () => req<DashboardStats>('/api/stats/dashboard'),
   projects: () => req<Project[]>('/api/projects'),
   project: (id: number) => req<Project>(`/api/projects/${id}`),
+  createProject: (body: NewProject) =>
+    req<Project>('/api/projects', { method: 'POST', body: JSON.stringify(body) }),
   tasks: (projectId: number, params = '') =>
     req<{ total: number; items: TaskSummary[] }>(`/api/projects/${projectId}/tasks?limit=200${params}`),
   task: (id: number) => req<Task>(`/api/tasks/${id}`),

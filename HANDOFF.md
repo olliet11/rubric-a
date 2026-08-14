@@ -34,6 +34,10 @@ Full presenter script with talk-track hints: `README.md` § "The demo script".
 
 ### Features beyond the beats
 
+- **+ New project** (dashboard header, and the empty state when no projects exist): name, description,
+  modality picker, starter ontology (prefilled per modality with labels the bundled models can actually
+  suggest, editable inline) and annotator guidelines. `control_type` follows the modality, so the right
+  editor loads. Lands on the new project's page, where **+ Add tasks** fills it.
 - **⚙ Ontology editor** (project page + annotation editor sidebar): add / rename / recolor / re-hotkey /
   delete labels for any project. Renames **cascade** into every stored annotation & prediction and keep
   the YOLO class-mapping intact; deletes strip affected items after an explicit warning with usage counts.
@@ -271,6 +275,9 @@ reseed command again on its own.
 ```
 GET  /health                                  model readiness (gates AI buttons)
 GET  /projects | /projects/{id}               with computed stats (progress/quality/agreement/flagged)
+POST /projects                                {name, modality, description?, guidelines?, labels?}
+                                              control_type derived from modality; labels default to
+                                              the modality's starter ontology (app/ontology.py)
 GET  /projects/{id}/tasks?status=&limit=      grid page incl. preview boxes + auto_label badges
 GET  /tasks/{id}                              task + annotations + predictions
 GET  /tasks/{id}/waveform                     server-computed audio peaks (wavesurfer)

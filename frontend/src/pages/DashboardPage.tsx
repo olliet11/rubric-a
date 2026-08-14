@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Project } from '../api/types'
+import NewProjectDialog from '../components/NewProjectDialog'
 
 const MODALITY_ICON: Record<string, string> = { image: '🖼', text: '📄', video: '🎬', audio: '🎧' }
 
@@ -98,8 +99,10 @@ export function SegmentedProgress({ stats }: { stats: Project['stats'] }) {
 function ProjectCard({ p }: { p: Project }) {
   const awaiting = p.stats.total === 0
   return (
+    // an empty project still opens its own page — that's where "+ Add tasks" and the
+    // connect-a-source prompt live
     <Link
-      to={awaiting ? '/sources' : `/projects/${p.id}`}
+      to={`/projects/${p.id}`}
       className="group rounded-xl border border-edge bg-surface p-5 transition-colors hover:border-accent/60"
     >
       <div className="flex items-start justify-between">
@@ -138,6 +141,7 @@ function ProjectCard({ p }: { p: Project }) {
 }
 
 export default function DashboardPage() {
+  const [showNewProject, setShowNewProject] = useState(false)
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: api.projects, refetchInterval: 4000 })
   const { data: dash } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, refetchInterval: 8000 })
   if (!projects || !dash) return <div className="text-muted">Loading…</div>
@@ -150,12 +154,21 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold">Good afternoon</h1>
           <p className="mt-1 text-sm text-muted">Your annotation operations at a glance.</p>
         </div>
-        <Link
-          to="/sources"
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85"
-        >
-          + Connect data source
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowNewProject(true)}
+            className="rounded-lg border border-edge px-4 py-2 text-sm text-sub hover:border-accent hover:text-accent"
+            title="Create a project — pick a modality and its ontology"
+          >
+            + New project
+          </button>
+          <Link
+            to="/sources"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85"
+          >
+            + Connect data source
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -194,11 +207,24 @@ export default function DashboardPage() {
       </div>
 
       <h2 className="mb-3 mt-8 text-sm font-medium uppercase tracking-wide text-muted">Active projects</h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {featured.map((p) => (
-          <ProjectCard key={p.id} p={p} />
-        ))}
-      </div>
+      {projects.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-edge p-16 text-center text-muted">
+          <div className="text-3xl">🗂</div>
+          <div className="mt-2 text-sm">No projects yet — create one to start labeling.</div>
+          <button
+            onClick={() => setShowNewProject(true)}
+            className="mt-4 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85"
+          >
+            + New project
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {featured.map((p) => (
+            <ProjectCard key={p.id} p={p} />
+          ))}
+        </div>
+      )}
       {rest.length > 0 && (
         <>
           <h2 className="mb-3 mt-8 text-sm font-medium uppercase tracking-wide text-muted">More projects</h2>
@@ -209,6 +235,8 @@ export default function DashboardPage() {
           </div>
         </>
       )}
+
+      {showNewProject && <NewProjectDialog onClose={() => setShowNewProject(false)} />}
     </div>
   )
 }

@@ -2,12 +2,65 @@
 
 from __future__ import annotations
 
+from typing import Iterable
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .models import Annotation, Prediction, Project, Task
 
 LABEL_KEYS = ("rectanglelabels", "labels", "audiolabels", "polygonlabels", "choices")
+
+# control_type is the editor contract for a modality, not a free choice — a new project
+# derives it from the modality it was created with.
+CONTROL_TYPES = {
+    "image": "rectanglelabels",
+    "text": "labels",
+    "video": "videorectangle",
+    "audio": "audiolabels",
+}
+
+PALETTE = ("#7C5CFF", "#22C55E", "#F59E0B", "#EF4444", "#06B6D4", "#EC4899", "#84CC16", "#3987E5")
+
+# Starter ontologies use names the bundled models can actually suggest, so Auto-annotate
+# on a fresh project produces labels instead of an "unreachable label" diagnostic.
+STARTER_LABELS = {
+    "image": ["person", "car", "dog"],
+    "text": ["PERSON", "ORG", "DATE"],
+    "video": ["person", "car", "truck"],
+    "audio": ["speech", "noise"],
+}
+
+
+def starter_labels(modality: str) -> list[dict]:
+    return [
+        {"name": name, "color": PALETTE[i % len(PALETTE)], "hotkey": str(i + 1)}
+        for i, name in enumerate(STARTER_LABELS.get(modality, []))
+    ]
+
+
+def normalize_labels(labels: Iterable[dict]) -> list[dict]:
+    """Ontology labels in stored form: trimmed, unique, `hotkey` key present only when
+    set. Raises ValueError with a message fit to return as a 422 body."""
+    out: list[dict] = []
+    for i, lb in enumerate(labels):
+        name = (lb.get("name") or "").strip()
+        if not name:
+            raise ValueError("label names must be non-empty")
+        hotkey = (lb.get("hotkey") or "").strip()
+        out.append(
+            {
+                "name": name,
+                "color": lb.get("color") or PALETTE[i % len(PALETTE)],
+                **({"hotkey": hotkey} if hotkey else {}),
+            }
+        )
+    if not out:
+        raise ValueError("an ontology needs at least one label")
+    names = [lb["name"] for lb in out]
+    if len(set(names)) != len(names):
+        raise ValueError("label names must be unique")
+    return out
 
 
 def _item_labels(item: dict) -> list[str]:
