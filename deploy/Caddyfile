@@ -1,0 +1,4 @@
+# SITE_ADDRESS=":80" for plain HTTP on an IP, or "demo.example.com" for automatic HTTPS.
+{$SITE_ADDRESS}
+
+reverse_proxy app:8000

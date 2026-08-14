@@ -1,0 +1,21 @@
+# runtime data (SQLite DB + copied/uploaded media)
+data/
+
+# python
+backend/.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# node
+node_modules/
+frontend/dist/
+
+# model weights (auto-downloaded / baked into Docker image)
+*.pt
+
+# secrets & local config
+.env
+
+# os
+.DS_Store
