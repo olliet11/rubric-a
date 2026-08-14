@@ -15,8 +15,8 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.
 apt-get update
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 
-# Deploy Rubric A — replace with your repo URL (or scp the directory instead)
-REPO_URL="${REPO_URL:-https://github.com/YOUR_ORG/rubric-a.git}"
+# Deploy Rubric A (public clone URL; use the SSH URL + a deploy key for private access)
+REPO_URL="${REPO_URL:-https://github.com/e-ndrus/annotator.git}"
 cd /opt
 git clone "$REPO_URL" rubric-a || true
 cd rubric-a

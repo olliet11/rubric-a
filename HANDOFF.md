@@ -308,5 +308,8 @@ GET  /stats/dashboard | /users
 
 Elastic IP + domain + HTTPS · simple auth (even a shared token) · S3-presigned media storage
 (abstraction ready behind `MEDIA_ROOT`) · Postgres via `RUBRIC_DB_URL` · task delete/reassign UI ·
-video track editing (merge/split/outside toggle) · per-item consensus cherry-pick · CI (pytest + tsc)
-· git init + remote (the repo is **not under version control yet** — probably do this first).
+video track editing (merge/split/outside toggle) · per-item consensus cherry-pick · CI (pytest + tsc).
+
+**Version control:** the code lives at **https://github.com/e-ndrus/annotator** (SSH remote
+`git@github.com:e-ndrus/annotator.git`, branch `main`). The server copy at `/opt/rubric-a` is still
+updated via the rsync loop in §4; switching it to `git pull` is a fine future cleanup.
