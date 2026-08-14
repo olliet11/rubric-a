@@ -87,7 +87,14 @@ Full presenter script with talk-track hints: `README.md` § "The demo script".
    drafts excluded. Resolving a disagreement therefore visibly raises project quality (the Beat-5 moment).
 6. **Models load once** at startup in a warmup thread; `/health` reports per-provider readiness and the
    UI gates AI buttons on it. Device auto-detect, CPU-safe (no MPS/CUDA assumptions).
-7. **SQLite is fine here**: WAL mode, busy_timeout, short-lived sessions in jobs, max 2 job workers,
+7. **Ontology labels are mapped onto detector classes, never assumed equal**
+   (`ai/ontology_bridge.py`). Resolution order: explicit `class_map` > exact/case-insensitive class name
+   > synonym table (`pedestrian`→`person`, `van`→`truck`, …) > the YuNet face model for `face`/`head`
+   labels, which COCO cannot produce at all. Whatever is left is reported as **unreachable** rather than
+   silently dropped: every predict response carries `diagnostics.notes` (what the model saw, what didn't
+   map, what no model covers) and the editor shows it next to the suggestion list — an empty result must
+   never be indistinguishable from a broken model.
+8. **SQLite is fine here**: WAL mode, busy_timeout, short-lived sessions in jobs, max 2 job workers,
    single uvicorn worker. Postgres swap = set `RUBRIC_DB_URL` (SQLAlchemy is dialect-agnostic).
 
 ### Repo map
@@ -112,13 +119,15 @@ backend/
     ontology.py            label usage counts, rename/delete cascades
     media_probe.py         image/video/audio metadata probes (shared seed + uploads)
     ai/                    base.py (protocol/registry/warmup) + yolo_detect, sam_click,
-                           yolo_track, whisper_asr, spacy_ner, litellm_provider
+                           yolo_track, whisper_asr, spacy_ner, litellm_provider,
+                           face_detect (YuNet + IoU tracker), ontology_bridge (label↔class)
     export/                coco.py yolo.py jsonl.py native.py select.py
     routers/               projects tasks annotations predict jobs review export users
                            data_sources uploads
   seed/                    seed.py (idempotent, REAL inference at seed time, fixed RNG),
                            ontologies.py, assets/ (~8 MB committed demo media)
-  tests/                   26 tests: qa math, API lifecycle, consensus, ontology cascades,
+  tests/                   37 tests: qa math, API lifecycle, consensus, ontology cascades,
+                           label↔detector-class bridge + face track association,
                            uploads, export round-trips (pycocotools)
 frontend/src/
   api/ client.ts types.ts  store.ts (zustand: current user)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from typing import Callable, Protocol, TypedDict, runtime_checkable
+from typing import Callable, NotRequired, Protocol, TypedDict, runtime_checkable
 
 log = logging.getLogger(__name__)
 
@@ -13,6 +13,9 @@ class PredictionPayload(TypedDict):
     result: list[dict]
     score: float | None
     model_version: str
+    # why the run produced what it did — see ontology_bridge.diagnose(). Surfaced in the
+    # editor so an empty result reads as "nothing mapped" rather than "AI assist broken".
+    diagnostics: NotRequired[dict]
 
 
 @runtime_checkable

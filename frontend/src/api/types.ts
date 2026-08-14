@@ -101,6 +101,16 @@ export interface Annotation {
   author_color?: string
 }
 
+/** Why a run produced what it did — the only way an empty suggestion list is
+ *  distinguishable from a broken model. */
+export interface PredictDiagnostics {
+  detected_classes?: Record<string, number>
+  unmapped_classes?: string[]
+  unreachable_labels?: string[]
+  emitted?: number
+  notes?: string[]
+}
+
 export interface Prediction {
   id: number
   task_id: number
@@ -108,6 +118,7 @@ export interface Prediction {
   score: number | null
   model_version: string
   created_at: string
+  diagnostics?: PredictDiagnostics
 }
 
 export interface AutoLabel {
@@ -149,7 +160,13 @@ export interface Job {
   project_id: number | null
   status: 'queued' | 'running' | 'done' | 'error'
   progress: number
-  counts: { processed?: number; total?: number; auto_labeled?: number; flagged?: number }
+  counts: {
+    processed?: number
+    total?: number
+    auto_labeled?: number
+    flagged?: number
+    diagnostics?: PredictDiagnostics
+  }
   prediction_id: number | null
   error: string | null
 }

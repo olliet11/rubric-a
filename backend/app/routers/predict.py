@@ -17,7 +17,7 @@ from ..stats import recompute_task_status
 router = APIRouter(prefix="/api", tags=["predict"])
 
 
-def _run_provider_and_store(db: Session, task: Task, project: Project, provider) -> Prediction:
+def _run_provider_and_store(db: Session, task: Task, project: Project, provider) -> tuple[Prediction, dict]:
     payload = provider.predict(task.data, task.meta, project.label_config)
     pred = Prediction(
         task_id=task.id,
@@ -28,7 +28,7 @@ def _run_provider_and_store(db: Session, task: Task, project: Project, provider)
     db.add(pred)
     db.commit()
     db.refresh(pred)
-    return pred
+    return pred, payload.get("diagnostics") or {}
 
 
 @router.post("/tasks/{task_id}/predict")
@@ -42,8 +42,8 @@ def predict_task(task_id: int, body: PredictIn, db: Session = Depends(get_db)):
         raise HTTPException(422, f"no provider '{body.provider}' for modality '{project.modality}'")
 
     if not provider.is_async:
-        pred = _run_provider_and_store(db, task, project, provider)
-        return PredictionOut.model_validate(pred).model_dump()
+        pred, diagnostics = _run_provider_and_store(db, task, project, provider)
+        return PredictionOut.model_validate(pred).model_dump() | {"diagnostics": diagnostics}
 
     job = Job(kind=f"{project.modality}_predict", task_id=task.id, project_id=project.id,
               params={"provider": body.provider})
@@ -65,7 +65,11 @@ def predict_task(task_id: int, body: PredictIn, db: Session = Depends(get_db)):
             )
             jdb.add(pred)
             jdb.commit()
-            update_progress(jid, 1.0, prediction_id=pred.id)
+            # the async path returns via polling, so diagnostics ride on the job row
+            update_progress(
+                jid, 1.0, counts={"diagnostics": payload.get("diagnostics") or {}},
+                prediction_id=pred.id,
+            )
 
     submit_job(job_id, run)
     return JobOut.model_validate(db.get(Job, job_id)).model_dump() | {"job_id": job_id}

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { ResultItem } from '../api/types'
+import type { Job, PredictDiagnostics, Prediction, ResultItem } from '../api/types'
 import { useApp } from '../store'
 import ImageCanvas from '../components/editor/ImageCanvas'
 import TextEditor from '../components/editor/TextEditor'
@@ -32,6 +32,7 @@ export default function AnnotatePage() {
   const [toast, setToast] = useState('')
   const [showOntology, setShowOntology] = useState(false)
   const [fromPrediction, setFromPrediction] = useState<number | null>(null)
+  const [diagnostics, setDiagnostics] = useState<PredictDiagnostics | null>(null)
   const loadedFor = useRef<number | null>(null)
   const startedAt = useRef(Date.now())
 
@@ -45,6 +46,7 @@ export default function AnnotatePage() {
     if (!task || !project || loadedFor.current === task.id) return
     loadedFor.current = task.id
     startedAt.current = Date.now()
+    setDiagnostics(null)
     const mine = task.annotations.find((a) => !a.is_ground_truth && a.created_by === currentUser?.id)
     const any = mine ?? task.annotations.find((a) => !a.is_ground_truth)
     const loaded = any?.result ?? []
@@ -104,32 +106,43 @@ export default function AnnotatePage() {
 
   async function runPredict() {
     setBusy('Suggesting…')
+    setDiagnostics(null)
     try {
       const res = await api.predict(tid, 'local')
+      let result: ResultItem[] = []
+      let diag: PredictDiagnostics | null = null
       if ('job_id' in res || (res as any).kind) {
         const jobId = (res as any).job_id ?? (res as any).id
         // poll job to completion
-        let done = false
-        while (!done) {
+        let job = res as Job
+        while (job.status !== 'done') {
           await new Promise((r) => setTimeout(r, 1200))
-          const job = await api.job(jobId)
+          job = await api.job(jobId)
           setBusy(`Suggesting… ${(job.progress * 100).toFixed(0)}%`)
-          if (job.status === 'done') done = true
           if (job.status === 'error') throw new Error(job.error ?? 'job failed')
         }
+        diag = job.counts?.diagnostics ?? null
         const fresh = await api.task(tid)
         const latest = fresh.predictions[fresh.predictions.length - 1]
         if (latest) {
           setFromPrediction(latest.id)
-          const claimed = new Set(items.map((r) => r.id))
-          setSuggestions(latest.result.filter((r) => !claimed.has(r.id)))
+          result = latest.result
         }
       } else {
-        const pred = res as any
+        const pred = res as Prediction
         setFromPrediction(pred.id)
-        const claimed = new Set(items.map((r) => r.id))
-        setSuggestions(pred.result.filter((r: ResultItem) => !claimed.has(r.id)))
+        result = pred.result
+        diag = pred.diagnostics ?? null
       }
+      const claimed = new Set(items.map((r) => r.id))
+      const fresh = result.filter((r) => !claimed.has(r.id))
+      setSuggestions(fresh)
+      setDiagnostics(diag)
+      // an empty list looks identical to a broken model — say what the model actually saw
+      if (fresh.length === 0) setToast(`✦ No suggestions. ${diag?.notes?.join(' ') ?? ''}`.trim())
+      else if (diag?.notes?.length) setToast(`✦ ${fresh.length} suggestions. ${diag.notes.join(' ')}`)
+      else setToast('')
+      if (fresh.length === 0 || diag?.notes?.length) setTimeout(() => setToast(''), 9000)
     } catch (e: any) {
       setToast(`⚠ ${e.message}`)
       setTimeout(() => setToast(''), 4000)
@@ -291,6 +304,11 @@ export default function AnnotatePage() {
           </div>
           <div className="mt-2 max-h-64 space-y-1.5 overflow-auto">
             {suggestions.length === 0 && <div className="text-xs text-muted">No pending suggestions — hit ✦ AI assist.</div>}
+            {diagnostics?.notes?.map((note) => (
+              <div key={note} className="rounded-md border border-warn/40 bg-warn/10 px-2 py-1.5 text-[11px] leading-relaxed text-warn">
+                {note}
+              </div>
+            ))}
             {suggestions.map((s) => {
               const label =
                 s.value.rectanglelabels?.[0] ?? s.value.labels?.[0] ?? s.value.audiolabels?.[0] ?? s.value.polygonlabels?.[0] ?? s.value.choices?.[0]
@@ -352,7 +370,9 @@ export default function AnnotatePage() {
       {showOntology && <OntologyEditor project={project} onClose={() => setShowOntology(false)} />}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-edge bg-surface px-4 py-3 text-sm shadow-xl">{toast}</div>
+        <div className="fixed bottom-6 right-6 z-50 max-w-sm rounded-lg border border-edge bg-surface px-4 py-3 text-sm leading-relaxed shadow-xl">
+          {toast}
+        </div>
       )}
     </div>
   )
