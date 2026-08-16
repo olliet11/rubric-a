@@ -239,7 +239,7 @@ aws ec2 describe-instances --instance-ids i-068e97eed365d6117 --profile research
 cd "/Volumes/X10 Pro 1/work/RCX/playground/annotator"
 
 rsync -az -e "ssh -i ~/.ssh/rubric-a-key.pem" \
-  --exclude .venv --exclude node_modules --exclude data --exclude frontend/dist \
+  --exclude .venv --exclude node_modules --exclude data --exclude frontend/dist --exclude .git \
   --exclude "*.pt" --exclude __pycache__ --exclude .pytest_cache \
   ./ ubuntu@3.89.141.176:/opt/rubric-a/
 
