@@ -34,6 +34,10 @@ Full presenter script with talk-track hints: `README.md` § "The demo script".
 
 ### Features beyond the beats
 
+- **+ New project** (dashboard header, and the empty state when no projects exist): name, description,
+  modality picker, starter ontology (prefilled per modality with labels the bundled models can actually
+  suggest, editable inline) and annotator guidelines. `control_type` follows the modality, so the right
+  editor loads. Lands on the new project's page, where **+ Add tasks** fills it.
 - **⚙ Ontology editor** (project page + annotation editor sidebar): add / rename / recolor / re-hotkey /
   delete labels for any project. Renames **cascade** into every stored annotation & prediction and keep
   the YOLO class-mapping intact; deletes strip affected items after an explicit warning with usage counts.
@@ -87,7 +91,14 @@ Full presenter script with talk-track hints: `README.md` § "The demo script".
    drafts excluded. Resolving a disagreement therefore visibly raises project quality (the Beat-5 moment).
 6. **Models load once** at startup in a warmup thread; `/health` reports per-provider readiness and the
    UI gates AI buttons on it. Device auto-detect, CPU-safe (no MPS/CUDA assumptions).
-7. **SQLite is fine here**: WAL mode, busy_timeout, short-lived sessions in jobs, max 2 job workers,
+7. **Ontology labels are mapped onto detector classes, never assumed equal**
+   (`ai/ontology_bridge.py`). Resolution order: explicit `class_map` > exact/case-insensitive class name
+   > synonym table (`pedestrian`→`person`, `van`→`truck`, …) > the YuNet face model for `face`/`head`
+   labels, which COCO cannot produce at all. Whatever is left is reported as **unreachable** rather than
+   silently dropped: every predict response carries `diagnostics.notes` (what the model saw, what didn't
+   map, what no model covers) and the editor shows it next to the suggestion list — an empty result must
+   never be indistinguishable from a broken model.
+8. **SQLite is fine here**: WAL mode, busy_timeout, short-lived sessions in jobs, max 2 job workers,
    single uvicorn worker. Postgres swap = set `RUBRIC_DB_URL` (SQLAlchemy is dialect-agnostic).
 
 ### Repo map
@@ -112,13 +123,15 @@ backend/
     ontology.py            label usage counts, rename/delete cascades
     media_probe.py         image/video/audio metadata probes (shared seed + uploads)
     ai/                    base.py (protocol/registry/warmup) + yolo_detect, sam_click,
-                           yolo_track, whisper_asr, spacy_ner, litellm_provider
+                           yolo_track, whisper_asr, spacy_ner, litellm_provider,
+                           face_detect (YuNet + IoU tracker), ontology_bridge (label↔class)
     export/                coco.py yolo.py jsonl.py native.py select.py
     routers/               projects tasks annotations predict jobs review export users
                            data_sources uploads
   seed/                    seed.py (idempotent, REAL inference at seed time, fixed RNG),
                            ontologies.py, assets/ (~8 MB committed demo media)
-  tests/                   26 tests: qa math, API lifecycle, consensus, ontology cascades,
+  tests/                   37 tests: qa math, API lifecycle, consensus, ontology cascades,
+                           label↔detector-class bridge + face track association,
                            uploads, export round-trips (pycocotools)
 frontend/src/
   api/ client.ts types.ts  store.ts (zustand: current user)
@@ -262,6 +275,9 @@ reseed command again on its own.
 ```
 GET  /health                                  model readiness (gates AI buttons)
 GET  /projects | /projects/{id}               with computed stats (progress/quality/agreement/flagged)
+POST /projects                                {name, modality, description?, guidelines?, labels?}
+                                              control_type derived from modality; labels default to
+                                              the modality's starter ontology (app/ontology.py)
 GET  /projects/{id}/tasks?status=&limit=      grid page incl. preview boxes + auto_label badges
 GET  /tasks/{id}                              task + annotations + predictions
 GET  /tasks/{id}/waveform                     server-computed audio peaks (wavesurfer)

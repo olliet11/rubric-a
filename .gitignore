@@ -13,6 +13,7 @@ frontend/dist/
 
 # model weights (auto-downloaded / baked into Docker image)
 *.pt
+backend/models/
 
 # secrets & local config
 .env

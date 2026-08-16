@@ -32,16 +32,26 @@ export interface ProjectStats {
   labels_total: number
 }
 
+export type Modality = 'image' | 'text' | 'video' | 'audio'
+
 export interface Project {
   id: number
   name: string
   description: string
-  modality: 'image' | 'text' | 'video' | 'audio'
+  modality: Modality
   label_config: LabelConfig
   guidelines: string
   featured: boolean
   created_at: string
   stats: ProjectStats
+}
+
+export interface NewProject {
+  name: string
+  modality: Modality
+  description?: string
+  guidelines?: string
+  labels?: { name: string; color: string; hotkey?: string | null }[]
 }
 
 export interface ResultValue {
@@ -101,6 +111,16 @@ export interface Annotation {
   author_color?: string
 }
 
+/** Why a run produced what it did — the only way an empty suggestion list is
+ *  distinguishable from a broken model. */
+export interface PredictDiagnostics {
+  detected_classes?: Record<string, number>
+  unmapped_classes?: string[]
+  unreachable_labels?: string[]
+  emitted?: number
+  notes?: string[]
+}
+
 export interface Prediction {
   id: number
   task_id: number
@@ -108,6 +128,7 @@ export interface Prediction {
   score: number | null
   model_version: string
   created_at: string
+  diagnostics?: PredictDiagnostics
 }
 
 export interface AutoLabel {
@@ -149,7 +170,13 @@ export interface Job {
   project_id: number | null
   status: 'queued' | 'running' | 'done' | 'error'
   progress: number
-  counts: { processed?: number; total?: number; auto_labeled?: number; flagged?: number }
+  counts: {
+    processed?: number
+    total?: number
+    auto_labeled?: number
+    flagged?: number
+    diagnostics?: PredictDiagnostics
+  }
   prediction_id: number | null
   error: string | null
 }

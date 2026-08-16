@@ -195,3 +195,12 @@ class OntologyLabel(BaseModel):
 class OntologyIn(BaseModel):
     labels: list[OntologyLabel]
     renames: dict[str, str] = Field(default_factory=dict)  # old name -> new name
+
+
+class ProjectIn(BaseModel):
+    name: str
+    modality: str  # image | text | video | audio
+    description: str = ""
+    guidelines: str = ""
+    # empty → the starter ontology for the modality
+    labels: list[OntologyLabel] = Field(default_factory=list)

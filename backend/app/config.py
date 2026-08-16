@@ -13,6 +13,13 @@ class Settings(BaseSettings):
     sam_model: str = "mobile_sam.pt"
     whisper_model: str = "base"
     spacy_model: str = "en_core_web_sm"
+    # COCO detectors have no face class; YuNet (OpenCV zoo, ~230 KB ONNX) covers `face`
+    # ontology labels. Fetched once into models_dir, or baked into the Docker image.
+    face_model_url: str = (
+        "https://github.com/opencv/opencv_zoo/raw/main/models/"
+        "face_detection_yunet/face_detection_yunet_2023mar.onnx"
+    )
+    face_conf: float = 0.6
     warmup_models: bool = True
 
     model_config = {"env_prefix": "RUBRIC_", "env_file": ".env", "extra": "ignore"}
@@ -20,6 +27,12 @@ class Settings(BaseSettings):
     @property
     def media_root(self) -> Path:
         return self.data_dir / "media"
+
+    @property
+    def models_dir(self) -> Path:
+        """Weights cache. Deliberately outside data_dir (a Docker volume) so baked-in
+        weights survive a fresh volume, next to the ultralytics .pt files."""
+        return Path(__file__).resolve().parents[1] / "models"
 
     @property
     def database_url(self) -> str:

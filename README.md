@@ -6,8 +6,8 @@ LiteLLM); consensus QA with inter-annotator agreement; training-ready exports
 (COCO / YOLO / JSONL / JSON).
 
 - **Backend**: FastAPI + SQLAlchemy + SQLite · YOLO11n, MobileSAM, ByteTrack,
-  faster-whisper, spaCy (all local/CPU) · LiteLLM for provider-agnostic LLM assists
-  · async jobs with polling · unified Label-Studio-style `result` schema
+  YuNet (faces), faster-whisper, spaCy (all local/CPU) · LiteLLM for provider-agnostic
+  LLM assists · async jobs with polling · unified Label-Studio-style `result` schema
 - **Frontend**: React 18 + TypeScript + Vite · react-konva canvases ·
   wavesurfer.js v7 (server-computed peaks) · Tailwind
 
@@ -78,7 +78,8 @@ make test    # QA math (IoU-F1, span-F1), API lifecycle, export round-trips (pyc
 
 ```
 backend/app        FastAPI app: models, routers, qa.py, stats.py, jobs.py
-backend/app/ai     SuggestionProvider registry: yolo, sam, track, whisper, spacy, litellm
+backend/app/ai     SuggestionProvider registry: yolo, sam, track, faces, whisper, spacy,
+                   litellm · ontology_bridge maps ontology labels onto detector classes
 backend/app/export COCO / YOLO / JSONL / native converters
 backend/seed       demo assets + idempotent seed script
 frontend/src       React SPA: dashboard, connect-source, project, editors, review
