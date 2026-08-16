@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage'
 import ConnectSourcePage from './pages/ConnectSourcePage'
 import ProjectPage from './pages/ProjectPage'
 import AnnotatePage from './pages/AnnotatePage'
+import ChecklistPage from './pages/ChecklistPage'
 
 function ModelDot() {
   const { data } = useQuery({ queryKey: ['health'], queryFn: api.health, refetchInterval: 5000 })
@@ -52,6 +53,7 @@ function UserPicker() {
 const NAV = [
   { to: '/', label: 'Home', icon: '⌂' },
   { to: '/sources', label: 'Data', icon: '⛁' },
+  { to: '/checklist', label: 'Demo checklist', icon: '☑' },
 ]
 
 export default function App() {
@@ -97,6 +99,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/sources" element={<ConnectSourcePage />} />
+            <Route path="/checklist" element={<ChecklistPage />} />
             <Route path="/projects/:id" element={<ProjectPage />} />
             <Route path="/projects/:id/annotate/:taskId" element={<AnnotatePage />} />
           </Routes>

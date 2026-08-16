@@ -48,6 +48,10 @@ Full presenter script with talk-track hints: `README.md` § "The demo script".
   string) + the provider API key in the env; an "LLM" option then appears in AI-assist / Auto-annotate.
   Without the env var the option is hidden. LLM span offsets are never trusted — the backend re-locates
   quoted strings in the source text.
+- **Demo checklist** (sidebar → **Demo checklist**): the client's own capability list, 53 items across 10
+  categories, as a tick list for walking through what the platform covers. Ticks are per-browser
+  (`localStorage`, key `rubric-a:demo-checklist`) — a presenter's scratch pad, deliberately not project
+  data, so it needs no API and survives a reseed. Edit the list in `frontend/src/checklist.ts`.
 - **Review flows**: single-annotator approve/reject *and* dual-annotator consensus (accept A / accept B /
   merge union) with agreement scores (label-gated greedy IoU matching → detection F1 for boxes;
   char-overlap micro-F1 for spans; temporal-overlap F1 for audio segments).
@@ -136,7 +140,8 @@ backend/
 frontend/src/
   api/ client.ts types.ts  store.ts (zustand: current user)
   App.tsx                  shell: sidebar, user picker, model-readiness dot
-  pages/                   DashboardPage ConnectSourcePage ProjectPage AnnotatePage
+  checklist.ts             demo-checklist capability list (data only)
+  pages/                   DashboardPage ConnectSourcePage ProjectPage AnnotatePage ChecklistPage
   components/              AddTasks OntologyEditor ConsensusReview ExportPanel
     editor/                ImageCanvas (konva) VideoEditor (+interpolate, FPS timeline)
                            AudioEditor (wavesurfer v7 + server peaks) TextEditor common.ts
