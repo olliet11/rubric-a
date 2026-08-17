@@ -3,14 +3,15 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Modality } from '../api/types'
+import { MODALITY_ICON } from './icons'
 
 const PALETTE = ['#7C5CFF', '#22C55E', '#F59E0B', '#EF4444', '#06B6D4', '#EC4899', '#84CC16', '#3987e5']
 
-const MODALITIES: { key: Modality; icon: string; title: string; assist: string }[] = [
-  { key: 'image', icon: '🖼', title: 'Image', assist: 'boxes · YOLO + SAM assist' },
-  { key: 'text', icon: '📄', title: 'Text', assist: 'spans · spaCy NER assist' },
-  { key: 'video', icon: '🎬', title: 'Video', assist: 'tracked boxes · ByteTrack' },
-  { key: 'audio', icon: '🎧', title: 'Audio', assist: 'segments · Whisper ASR' },
+const MODALITIES: { key: Modality; title: string; assist: string }[] = [
+  { key: 'image', title: 'Image', assist: 'boxes · YOLO + SAM assist' },
+  { key: 'text', title: 'Text', assist: 'spans · spaCy NER assist' },
+  { key: 'video', title: 'Video', assist: 'tracked boxes · ByteTrack' },
+  { key: 'audio', title: 'Audio', assist: 'segments · Whisper ASR' },
 ]
 
 /** Mirrors STARTER_LABELS in app/ontology.py — names the bundled models can actually
@@ -102,7 +103,7 @@ export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30" onClick={onClose}>
       <div
         className="max-h-[88vh] w-[36rem] overflow-auto rounded-xl border border-edge bg-surface p-6"
         onClick={(e) => e.stopPropagation()}
@@ -141,24 +142,28 @@ export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
 
         <div className="mt-5 text-xs font-medium uppercase tracking-wide text-muted">Modality</div>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MODALITIES.map((m) => (
-            <button
-              key={m.key}
-              onClick={() => pickModality(m.key)}
-              className={`rounded-lg border p-3 text-left transition-colors ${
-                modality === m.key ? 'border-accent bg-accent/10' : 'border-edge hover:border-accent/60'
-              }`}
-            >
-              <div className="text-xl leading-none">{m.icon}</div>
-              <div className="mt-1.5 text-sm font-medium">{m.title}</div>
-              <div className="mt-0.5 text-[11px] leading-snug text-muted">{m.assist}</div>
-            </button>
-          ))}
+          {MODALITIES.map((m) => {
+            const Icon = MODALITY_ICON[m.key]
+            const on = modality === m.key
+            return (
+              <button
+                key={m.key}
+                onClick={() => pickModality(m.key)}
+                className={`rounded-lg border p-3 text-left transition-colors ${
+                  on ? 'border-accent bg-accentsoft' : 'border-edge hover:border-accent/60'
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${on ? 'text-accentink' : 'text-muted'}`} />
+                <div className="mt-1.5 text-sm font-medium">{m.title}</div>
+                <div className="mt-0.5 text-[11px] leading-snug text-muted">{m.assist}</div>
+              </button>
+            )
+          })}
         </div>
 
         <div className="mt-5 flex items-baseline justify-between">
           <span className="text-xs font-medium uppercase tracking-wide text-muted">Starter ontology</span>
-          <span className="text-[11px] text-muted">editable later under ⚙ Ontology</span>
+          <span className="text-[11px] text-muted">editable later under Ontology</span>
         </div>
         <div className="mt-2 space-y-2">
           {rows.map((r) => (
@@ -228,7 +233,7 @@ export default function NewProjectDialog({ onClose }: { onClose: () => void }) {
           <button
             onClick={create}
             disabled={!canCreate}
-            className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/85 disabled:opacity-40"
+            className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accentink disabled:opacity-40"
           >
             {saving ? 'Creating…' : 'Create project'}
           </button>

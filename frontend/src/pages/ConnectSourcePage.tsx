@@ -3,15 +3,22 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import type { DataSource } from '../api/types'
+import { CheckIcon, CloudIcon, MODALITY_ICON, SourceIcon, UploadIcon } from '../components/icons'
+import { Button, Card, PageHeader, Pill, SectionLabel } from '../components/ui'
 
 const TYPE_LABEL: Record<string, string> = { image: 'Images', text: 'Text docs', video: 'Video', audio: 'Audio' }
-const TYPE_ICON: Record<string, string> = { image: '🖼', text: '📄', video: '🎬', audio: '🎧' }
 
 function human(bytes: number) {
   if (bytes === 0) return '—'
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+const OTHER_SOURCES = [
+  { name: 'Google Cloud Storage', Icon: CloudIcon },
+  { name: 'Azure Blob', Icon: CloudIcon },
+  { name: 'Local upload', Icon: UploadIcon },
+]
 
 export default function ConnectSourcePage() {
   const qc = useQueryClient()
@@ -21,7 +28,11 @@ export default function ConnectSourcePage() {
   const [importing, setImporting] = useState(false)
   const [toast, setToast] = useState('')
 
-  const { data: sources } = useQuery({ queryKey: ['sources'], queryFn: api.sources, refetchInterval: connecting ? 700 : 5000 })
+  const { data: sources } = useQuery({
+    queryKey: ['sources'],
+    queryFn: api.sources,
+    refetchInterval: connecting ? 700 : 5000,
+  })
   const source: DataSource | undefined = sources?.[0]
   const active = source && (connecting || source.status !== 'disconnected')
 
@@ -77,46 +88,39 @@ export default function ConnectSourcePage() {
 
   if (!source) return <div className="text-muted">Loading…</div>
 
-  return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="text-2xl font-semibold">Connect a data source</h1>
-      <p className="mt-1 text-sm text-muted">Rubric ingests from where your data already lives.</p>
+  const statusTone = source.status === 'connected' ? 'good' : source.status === 'connecting' ? 'warn' : 'neutral'
 
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <button className="rounded-xl border border-accent bg-surface p-4 text-left ring-1 ring-accent/40">
-          <div className="text-2xl">🪣</div>
-          <div className="mt-2 text-sm font-medium">Amazon S3</div>
+  return (
+    <div className="mx-auto max-w-[1554px]">
+      <PageHeader
+        title="Connect a data source"
+        subtitle="Rubric A ingests from where your data already lives."
+      />
+
+      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <button className="rounded-xl border-2 border-accent bg-accentsoft p-4 text-left">
+          <SourceIcon className="h-5 w-5 text-accentink" />
+          <div className="mt-3 text-sm font-semibold text-ink">Amazon S3</div>
           <div className="text-xs text-muted">bucket sync</div>
         </button>
-        {[
-          ['☁️', 'Google Cloud Storage'],
-          ['🔷', 'Azure Blob'],
-          ['💻', 'Local upload'],
-        ].map(([icon, name]) => (
-          <div key={name} className="cursor-not-allowed rounded-xl border border-edge bg-surface p-4 opacity-40">
-            <div className="text-2xl">{icon}</div>
-            <div className="mt-2 text-sm font-medium">{name}</div>
+        {OTHER_SOURCES.map(({ name, Icon }) => (
+          <div key={name} className="cursor-not-allowed rounded-xl border border-edge bg-surface p-4 opacity-55">
+            <Icon className="h-5 w-5 text-muted" />
+            <div className="mt-3 text-sm font-medium text-sub">{name}</div>
             <div className="text-xs text-muted">coming soon</div>
           </div>
         ))}
       </div>
 
-      <div className="mt-6 rounded-xl border border-edge bg-surface p-5">
+      <Card className="mt-4 p-5">
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium">S3 credentials</div>
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-xs ${
-              source.status === 'connected'
-                ? 'bg-good/15 text-good'
-                : source.status === 'connecting'
-                  ? 'bg-warn/15 text-warn'
-                  : 'bg-raised text-muted'
-            }`}
-          >
+          <Pill tone={statusTone}>
+            {source.status === 'connected' && <CheckIcon className="h-3 w-3" />}
             {source.status}
-          </span>
+          </Pill>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           {[
             ['Bucket', source.config.bucket],
             ['Region', source.config.region],
@@ -125,130 +129,147 @@ export default function ConnectSourcePage() {
           ].map(([k, v]) => (
             <label key={k} className="block">
               <span className="text-xs text-muted">{k}</span>
-              <input readOnly value={v} className="mt-1 w-full rounded-md border border-edge bg-raised px-3 py-2 text-sm text-sub outline-none" />
+              <input
+                readOnly
+                value={v}
+                className="mt-1.5 w-full rounded-lg border border-edge bg-raised px-3 py-2 font-mono text-xs text-sub outline-none"
+              />
             </label>
           ))}
-          <label className="col-span-2 block">
+          <label className="block md:col-span-2">
             <span className="text-xs text-muted">Secret access key</span>
-            <input readOnly value={source.config.secret_masked} className="mt-1 w-full rounded-md border border-edge bg-raised px-3 py-2 text-sm text-sub outline-none" />
+            <input
+              readOnly
+              value={source.config.secret_masked}
+              className="mt-1.5 w-full rounded-lg border border-edge bg-raised px-3 py-2 font-mono text-xs text-sub outline-none"
+            />
           </label>
         </div>
-        <div className="mt-4 flex gap-2">
-          <button
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            variant={source.status === 'disconnected' ? 'primary' : 'outline'}
             onClick={connect}
             disabled={source.status !== 'disconnected'}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85 disabled:opacity-40"
           >
-            {source.status === 'disconnected' ? 'Connect' : source.status === 'connecting' ? 'Connecting…' : 'Connected'}
-          </button>
+            {source.status === 'disconnected' ? 'Test connection' : source.status === 'connecting' ? 'Connecting…' : 'Connected'}
+          </Button>
           {source.status === 'connected' && (
-            <button
-              onClick={() => setShowImport(true)}
-              className="rounded-lg border border-accent px-4 py-2 text-sm font-medium text-accent hover:bg-accent/10"
-            >
-              Import to projects →
-            </button>
+            <Button variant="primary" onClick={() => setShowImport(true)}>
+              Import to projects
+            </Button>
           )}
           {source.status !== 'disconnected' && (
-            <button
+            <Button
+              variant="ghost"
+              className="ml-auto text-xs"
               onClick={async () => {
                 await api.resetSource(source.id)
                 setConnecting(false)
                 qc.invalidateQueries()
               }}
-              className="ml-auto rounded-lg border border-edge px-3 py-2 text-xs text-muted hover:text-sub"
             >
               Reset demo
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {active && (
-        <div className="mt-6 rounded-xl border border-edge bg-surface p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="text-sm font-medium">
-              {source.status === 'connecting' ? 'Streaming files in…' : 'Objects discovered'}
+        <div className="mt-8">
+          <SectionLabel
+            right={
+              <span className="tnum text-xs text-muted">
+                {revealedTotal}/{grandTotal} objects
+              </span>
+            }
+          >
+            {source.status === 'connecting' ? 'Streaming files in' : 'Objects discovered'}
+          </SectionLabel>
+
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {typesPresent.map((t) => {
+              const Icon = MODALITY_ICON[t]
+              return (
+                <Card key={t} className="px-4 py-3.5">
+                  <div className="flex items-center gap-1.5 text-xs text-muted">
+                    {Icon && <Icon className="h-3.5 w-3.5" />}
+                    {TYPE_LABEL[t] ?? t}
+                  </div>
+                  <div className="tnum mt-1 text-2xl font-semibold">{counts?.revealed?.[t] ?? 0}</div>
+                </Card>
+              )
+            })}
+          </div>
+
+          <Card className="mt-3 overflow-hidden">
+            <div className="max-h-80 overflow-auto">
+              <table className="w-full">
+                <tbody>
+                  {(filesData?.items ?? []).map((f) => {
+                    const Icon = MODALITY_ICON[f.media_type]
+                    return (
+                      <tr key={f.id} className="animate-slide-in border-b border-edge last:border-0">
+                        <td className="py-2 pl-4 pr-1 text-muted">{Icon && <Icon className="h-3.5 w-3.5" />}</td>
+                        <td className="px-2 py-2 font-mono text-xs text-sub">{f.key}</td>
+                        <td className="tnum px-3 py-2 text-right text-xs text-muted">{human(f.size_bytes)}</td>
+                        <td className="py-2 pl-3 pr-4 text-right">
+                          {f.imported_task_id ? <Pill tone="good">imported</Pill> : <Pill>new</Pill>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
-            <div className="text-xs text-muted">
-              {revealedTotal}/{grandTotal} objects
-            </div>
-          </div>
-          <div className="mb-4 grid grid-cols-3 gap-3">
-            {typesPresent.map((t) => (
-              <div key={t} className="rounded-lg border border-edge bg-raised px-4 py-3">
-                <div className="text-xs text-muted">
-                  {TYPE_ICON[t]} {TYPE_LABEL[t] ?? t}
-                </div>
-                <div className="mt-0.5 text-2xl font-semibold tabular-nums">{counts?.revealed?.[t] ?? 0}</div>
-              </div>
-            ))}
-          </div>
-          <div className="max-h-72 overflow-auto rounded-lg border border-edge">
-            <table className="w-full text-sm">
-              <tbody>
-                {(filesData?.items ?? []).map((f) => (
-                  <tr key={f.id} className="animate-slide-in border-b border-edge/60 last:border-0">
-                    <td className="px-3 py-1.5 text-base">{TYPE_ICON[f.media_type]}</td>
-                    <td className="px-2 py-1.5 font-mono text-xs text-sub">{f.key}</td>
-                    <td className="px-3 py-1.5 text-right text-xs text-muted">{human(f.size_bytes)}</td>
-                    <td className="px-3 py-1.5 text-right text-xs">
-                      {f.imported_task_id ? <span className="text-good">imported</span> : <span className="text-muted">new</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          </Card>
         </div>
       )}
 
       {showImport && projects && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60" onClick={() => setShowImport(false)}>
-          <div className="w-[28rem] rounded-xl border border-edge bg-surface p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/30 p-4" onClick={() => setShowImport(false)}>
+          <Card className="w-[28rem] p-5" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
             <div className="text-sm font-medium">Import to projects</div>
             <p className="mt-1 text-xs text-muted">Map each file type to a target project.</p>
             <div className="mt-4 space-y-3">
-              {typesPresent.map((t) => (
-                <label key={t} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-sub">
-                    {TYPE_ICON[t]} {TYPE_LABEL[t] ?? t} ({counts?.total?.[t] ?? 0})
-                  </span>
-                  <select
-                    className="rounded-md border border-edge bg-raised px-2 py-1.5 text-sm outline-none"
-                    value={mappings[t] ?? defaults[t] ?? ''}
-                    onChange={(e) => setMappings((m) => ({ ...m, [t]: Number(e.target.value) }))}
-                  >
-                    {projects
-                      .filter((p) => p.modality === t)
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              ))}
+              {typesPresent.map((t) => {
+                const Icon = MODALITY_ICON[t]
+                return (
+                  <label key={t} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex items-center gap-1.5 text-sub">
+                      {Icon && <Icon className="h-3.5 w-3.5 text-muted" />}
+                      {TYPE_LABEL[t] ?? t} <span className="tnum text-muted">({counts?.total?.[t] ?? 0})</span>
+                    </span>
+                    <select
+                      className="rounded-lg border border-edge bg-surface px-2 py-1.5 text-xs outline-none focus:border-accent"
+                      value={mappings[t] ?? defaults[t] ?? ''}
+                      onChange={(e) => setMappings((m) => ({ ...m, [t]: Number(e.target.value) }))}
+                    >
+                      {projects
+                        .filter((p) => p.modality === t)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )
+              })}
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setShowImport(false)} className="rounded-lg border border-edge px-3 py-2 text-sm text-sub">
-                Cancel
-              </button>
-              <button
-                onClick={doImport}
-                disabled={importing}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85 disabled:opacity-50"
-              >
+              <Button onClick={() => setShowImport(false)}>Cancel</Button>
+              <Button variant="primary" onClick={doImport} disabled={importing}>
                 {importing ? 'Importing…' : 'Import'}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-good/40 bg-surface px-4 py-3 text-sm shadow-xl">
-          ✅ {toast}
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border border-accent/30 bg-surface px-4 py-3 text-sm shadow-lg">
+          <CheckIcon className="h-4 w-4 text-accent" />
+          {toast}
         </div>
       )}
     </div>

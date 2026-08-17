@@ -196,7 +196,7 @@ export default function ImageCanvas(props: EditorProps) {
         </Stage>
         {samBusy && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-            <div className="rounded-lg bg-surface px-4 py-2 text-sm text-sub shadow-xl">✦ segmenting…</div>
+            <div className="rounded-lg bg-surface px-4 py-2 text-sm text-sub shadow-lg">segmenting…</div>
           </div>
         )}
       </div>

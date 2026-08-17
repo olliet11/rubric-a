@@ -1,32 +1,48 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Project } from '../api/types'
+import type { Modality, Project } from '../api/types'
 import NewProjectDialog from '../components/NewProjectDialog'
+import {
+  AnnotateIcon,
+  ExportIcon,
+  GridIcon,
+  InboxIcon,
+  ListIcon,
+  MODALITY_ICON,
+  ReviewIcon,
+  SearchIcon,
+  SparkIcon,
+} from '../components/icons'
+import {
+  ActionTile,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Pill,
+  ProgressLegend,
+  SectionLabel,
+  SegmentedProgress,
+  StatTile,
+  projectStatus,
+} from '../components/ui'
 
-const MODALITY_ICON: Record<string, string> = { image: '🖼', text: '📄', video: '🎬', audio: '🎧' }
+const MODALITIES: Modality[] = ['image', 'video', 'text', 'audio']
+const STATUSES = ['in progress', 'in review', 'awaiting data', 'complete']
 
-function KpiTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded-xl border border-edge bg-surface px-5 py-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="mt-1 text-3xl font-semibold">{value}</div>
-      {sub && <div className="mt-1 text-xs text-sub">{sub}</div>}
-    </div>
-  )
-}
-
-/** 14-day labeling throughput — single-series bar chart (no legend needed; title names it). */
+/** 14-day throughput. The API returns one label count per day, so this is a single
+    series — the per-stage split isn't stored anywhere to break it down by. */
 function ThroughputChart({ data }: { data: { date: string; labels: number }[] }) {
   const [hover, setHover] = useState<number | null>(null)
-  const W = 560
-  const H = 150
-  const pad = { l: 30, r: 6, t: 12, b: 20 }
+  const W = 620
+  const H = 170
+  const pad = { l: 34, r: 8, t: 12, b: 22 }
   const max = Math.max(...data.map((d) => d.labels), 1)
   const innerW = W - pad.l - pad.r
   const innerH = H - pad.t - pad.b
-  const bw = innerW / data.length - 2 // 2px surface gap between bars
+  const bw = innerW / data.length - 5
   const y = (v: number) => pad.t + innerH * (1 - v / max)
   const ticks = [0, Math.round(max / 2), max]
   return (
@@ -34,107 +50,131 @@ function ThroughputChart({ data }: { data: { date: string; labels: number }[] })
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Labels created per day, last 14 days">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#2c2c2a" strokeWidth="1" />
-            <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" fontSize="9" fill="#898781">
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#F1F4F6" strokeWidth="1" />
+            <text x={pad.l - 8} y={y(t) + 3} textAnchor="end" fontSize="9.5" fill="#79858F" fontFamily="ui-monospace, monospace">
               {t}
             </text>
           </g>
         ))}
         {data.map((d, i) => {
-          const x = pad.l + (innerW / data.length) * i + 1
+          const x = pad.l + (innerW / data.length) * i + 2
           const h = Math.max(innerH * (d.labels / max), d.labels > 0 ? 2 : 0)
           return (
             <g key={d.date}>
+              <rect x={x} y={y(0) - h} width={bw} height={h} rx={3} fill={hover === i ? '#528F31' : '#6EBE44'} />
               <rect
-                x={x}
-                y={y(0) - h}
-                width={bw}
-                height={h}
-                rx={Math.min(4, bw / 2)}
-                fill={hover === i ? '#5598e7' : '#3987e5'}
-              />
-              {/* square off the bottom corners so the bar anchors to the baseline */}
-              {h > 4 && <rect x={x} y={y(0) - 4} width={bw} height={4} fill={hover === i ? '#5598e7' : '#3987e5'} />}
-              <rect
-                x={x - 1}
+                x={x - 2}
                 y={pad.t}
-                width={bw + 2}
+                width={bw + 4}
                 height={innerH}
                 fill="transparent"
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
               />
-              {i % 2 === 0 && (
-                <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize="8.5" fill="#898781">
+              {i % 3 === 0 && (
+                <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize="9" fill="#79858F" fontFamily="ui-monospace, monospace">
                   {d.date.slice(5)}
                 </text>
               )}
             </g>
           )
         })}
-        <line x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} stroke="#383835" strokeWidth="1" />
+        <line x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} stroke="#EEF1F3" strokeWidth="1" />
       </svg>
       {hover !== null && (
-        <div className="pointer-events-none absolute right-2 top-0 rounded-md border border-edge bg-raised px-2.5 py-1.5 text-xs shadow-lg">
-          <span className="text-muted">{data[hover].date}</span>{' '}
-          <span className="font-semibold">{data[hover].labels} labels</span>
+        <div className="pointer-events-none absolute right-2 top-0 rounded-lg border border-edge bg-surface px-2.5 py-1.5 text-xs shadow-sm">
+          <span className="tnum text-muted">{data[hover].date}</span>{' '}
+          <span className="tnum font-semibold">{data[hover].labels}</span> <span className="text-muted">labels</span>
         </div>
       )}
     </div>
   )
 }
 
-export function SegmentedProgress({ stats }: { stats: Project['stats'] }) {
-  const total = Math.max(stats.total, 1)
-  const seg = (n: number) => `${(100 * n) / total}%`
+function RowActions({ p }: { p: Project }) {
+  const link = 'rounded-md p-1.5 text-muted transition-colors hover:bg-raised hover:text-accentink'
   return (
-    <div className="flex h-2 w-full overflow-hidden rounded-full bg-raised" title="approved / submitted+reviewed / auto-labeled">
-      <div className="bg-good" style={{ width: seg(stats.approved) }} />
-      <div className="bg-series" style={{ width: seg(Math.max(stats.submitted + stats.reviewed - stats.approved, 0)) }} />
-      <div className="bg-accent/70" style={{ width: seg(stats.draft) }} />
+    <div className="flex items-center justify-end gap-0.5">
+      <Link to={`/projects/${p.id}`} className={link} title="Open project">
+        <AnnotateIcon />
+      </Link>
+      <Link to={`/projects/${p.id}?tab=review`} className={link} title="Review">
+        <ReviewIcon />
+      </Link>
+      <Link to={`/projects/${p.id}?tab=export`} className={link} title="Export">
+        <ExportIcon />
+      </Link>
     </div>
   )
 }
 
-function ProjectCard({ p }: { p: Project }) {
-  const awaiting = p.stats.total === 0
+function ProjectRow({ p }: { p: Project }) {
+  const Icon = MODALITY_ICON[p.modality]
+  const status = projectStatus(p)
+  const remaining = p.stats.unlabeled
   return (
-    // an empty project still opens its own page — that's where "+ Add tasks" and the
-    // connect-a-source prompt live
+    <tr className="border-t border-edge transition-colors hover:bg-raised/70">
+      <td className="py-3 pl-5 pr-3">
+        <Link to={`/projects/${p.id}`} className="text-sm font-medium text-ink hover:text-accentink">
+          {p.name}
+        </Link>
+        {p.description && <div className="mt-0.5 truncate text-xs text-muted">{p.description}</div>}
+      </td>
+      <td className="px-3 py-3">
+        <span className="flex items-center gap-1.5 text-xs text-sub">
+          <Icon className="h-3.5 w-3.5 text-muted" />
+          {p.modality}
+        </span>
+      </td>
+      <td className="px-3 py-3">
+        <div className="flex items-center gap-2.5">
+          <SegmentedProgress stats={p.stats} className="h-1.5 w-28" />
+          <span className="tnum text-xs text-sub">{p.stats.progress_pct}%</span>
+        </div>
+      </td>
+      <td className="tnum px-3 py-3 text-right text-sm text-sub">{remaining.toLocaleString()}</td>
+      <td className="tnum px-3 py-3 text-right text-sm text-sub">{p.stats.labels_total.toLocaleString()}</td>
+      <td className="tnum px-3 py-3 text-right text-sm text-sub">
+        {p.stats.quality_pct != null ? p.stats.quality_pct.toFixed(1) : '—'}
+      </td>
+      <td className="px-3 py-3">
+        <Pill tone={status.tone}>{status.label}</Pill>
+      </td>
+      <td className="py-3 pl-3 pr-4">
+        <RowActions p={p} />
+      </td>
+    </tr>
+  )
+}
+
+function ProjectCard({ p }: { p: Project }) {
+  const Icon = MODALITY_ICON[p.modality]
+  const status = projectStatus(p)
+  return (
     <Link
       to={`/projects/${p.id}`}
-      className="group rounded-xl border border-edge bg-surface p-5 transition-colors hover:border-accent/60"
+      className="group rounded-xl border border-edge bg-surface p-4 transition-colors hover:border-accent/50"
     >
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="text-xl">{MODALITY_ICON[p.modality]}</span>
-          <div>
-            <div className="font-medium leading-tight group-hover:text-accent">{p.name}</div>
-            <div className="text-xs capitalize text-muted">{p.modality} project</div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-raised text-muted">
+            <Icon className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-medium leading-tight group-hover:text-accentink">{p.name}</div>
+            <div className="text-xs capitalize text-muted">{p.modality}</div>
           </div>
         </div>
-        {p.stats.quality_pct != null && (
-          <span className="rounded-full border border-edge bg-raised px-2 py-0.5 text-xs text-sub">
-            quality {p.stats.quality_pct}%
-          </span>
-        )}
+        <Pill tone={status.tone}>{status.label}</Pill>
       </div>
-      <div className="mt-4">
-        {awaiting ? (
-          <div className="rounded-md border border-dashed border-edge px-3 py-2 text-center text-xs text-muted">
-            Awaiting data — connect a source
-          </div>
-        ) : (
-          <>
-            <div className="mb-1.5 flex justify-between text-xs text-sub">
-              <span>{p.stats.progress_pct}% annotated</span>
-              <span className="text-muted">
-                {p.stats.total - p.stats.unlabeled}/{p.stats.total} items · {p.stats.labels_total} labels
-              </span>
-            </div>
-            <SegmentedProgress stats={p.stats} />
-          </>
-        )}
+      <div className="mt-4 flex items-center justify-between text-xs">
+        <span className="tnum text-sub">{p.stats.progress_pct}%</span>
+        <span className="tnum text-muted">
+          {p.stats.total - p.stats.unlabeled}/{p.stats.total} items · {p.stats.labels_total.toLocaleString()} labels
+        </span>
+      </div>
+      <div className="mt-1.5">
+        <SegmentedProgress stats={p.stats} className="h-1.5" />
       </div>
     </Link>
   )
@@ -142,99 +182,250 @@ function ProjectCard({ p }: { p: Project }) {
 
 export default function DashboardPage() {
   const [showNewProject, setShowNewProject] = useState(false)
+  const [query, setQuery] = useState('')
+  const [modality, setModality] = useState<Modality | 'all'>('all')
+  const [status, setStatus] = useState('any')
+  const [sort, setSort] = useState('completion')
+  const [view, setView] = useState<'list' | 'grid'>('list')
+
   const { data: projects } = useQuery({ queryKey: ['projects'], queryFn: api.projects, refetchInterval: 4000 })
   const { data: dash } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, refetchInterval: 8000 })
+  const { data: sources } = useQuery({ queryKey: ['sources'], queryFn: api.sources })
+
+  const totals = useMemo(() => {
+    const list = projects ?? []
+    return {
+      unlabeled: list.reduce((n, p) => n + p.stats.unlabeled, 0),
+      flagged: list.reduce((n, p) => n + p.stats.flagged, 0),
+      labels: list.reduce((n, p) => n + p.stats.labels_total, 0),
+      modalities: new Set(list.map((p) => p.modality)).size,
+    }
+  }, [projects])
+
+  const counts = useMemo(() => {
+    const by: Record<string, number> = {}
+    for (const p of projects ?? []) by[p.modality] = (by[p.modality] ?? 0) + 1
+    return by
+  }, [projects])
+
+  const visible = useMemo(() => {
+    let list = [...(projects ?? [])]
+    if (modality !== 'all') list = list.filter((p) => p.modality === modality)
+    if (status !== 'any') list = list.filter((p) => projectStatus(p).label === status)
+    if (query.trim()) {
+      const q = query.trim().toLowerCase()
+      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q))
+    }
+    const by: Record<string, (a: Project, b: Project) => number> = {
+      completion: (a, b) => b.stats.progress_pct - a.stats.progress_pct,
+      remaining: (a, b) => b.stats.unlabeled - a.stats.unlabeled,
+      labels: (a, b) => b.stats.labels_total - a.stats.labels_total,
+      name: (a, b) => a.name.localeCompare(b.name),
+    }
+    return list.sort(by[sort])
+  }, [projects, modality, status, query, sort])
+
   if (!projects || !dash) return <div className="text-muted">Loading…</div>
-  const featured = projects.filter((p) => p.featured)
-  const rest = projects.filter((p) => !p.featured)
+
+  const source = sources?.find((s) => s.status === 'connected') ?? sources?.[0]
+  const chip = (on: boolean) =>
+    `rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+      on ? 'border-ink bg-ink text-white' : 'border-edge bg-surface text-sub hover:border-accent hover:text-accentink'
+    }`
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Good afternoon</h1>
-          <p className="mt-1 text-sm text-muted">Your annotation operations at a glance.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowNewProject(true)}
-            className="rounded-lg border border-edge px-4 py-2 text-sm text-sub hover:border-accent hover:text-accent"
-            title="Create a project — pick a modality and its ontology"
-          >
-            + New project
-          </button>
-          <Link
-            to="/sources"
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85"
-          >
-            + Connect data source
-          </Link>
-        </div>
+    <div className="mx-auto max-w-[1554px]">
+      <PageHeader
+        title="Command centre"
+        subtitle={
+          <span className="tnum">
+            {projects.length} projects · {totals.modalities} modalities
+            {source ? ` · source ${source.name}` : ''}
+          </span>
+        }
+        actions={
+          <>
+            <Button onClick={() => setShowNewProject(true)}>New project</Button>
+            <Link to="/sources">
+              <Button variant="primary">Connect data source</Button>
+            </Link>
+          </>
+        }
+      />
+
+      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <ActionTile
+          to="/annotate"
+          count={totals.unlabeled}
+          label="assets unlabelled"
+          tone="warn"
+          icon={<InboxIcon />}
+        />
+        <ActionTile
+          to="/review"
+          count={dash.pending_review}
+          label="awaiting review"
+          tone="info"
+          icon={<ReviewIcon />}
+        />
+        <ActionTile
+          to="/review"
+          count={totals.flagged}
+          label="auto-labels flagged"
+          tone="violet"
+          icon={<SparkIcon />}
+        />
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiTile label="Labels this week" value={String(dash.labels_week)} sub="across all projects" />
-        <KpiTile
+      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label="Labels this week" value={dash.labels_week.toLocaleString()} sub="across all projects" />
+        <StatTile
           label="Avg quality"
           value={dash.avg_quality != null ? `${dash.avg_quality}%` : '—'}
-          sub="verified ground truth share"
+          sub="verified ground-truth share"
         />
-        <KpiTile label="Active projects" value={String(dash.active_projects)} sub="4 modalities" />
-        <KpiTile label="Pending review" value={String(dash.pending_review)} sub="annotations in queue" />
+        <StatTile label="Total labels" value={totals.labels.toLocaleString()} sub="all projects" />
+        <StatTile label="Active projects" value={String(dash.active_projects)} sub={`${totals.modalities} modalities`} />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="rounded-xl border border-edge bg-surface p-5 lg:col-span-3">
-          <div className="mb-3 text-sm font-medium text-sub">Labeling throughput — last 14 days</div>
-          <ThroughputChart data={dash.throughput} />
-        </div>
-        <div className="rounded-xl border border-edge bg-surface p-5 lg:col-span-2">
-          <div className="mb-3 text-sm font-medium text-sub">Pipeline</div>
-          {featured.slice(0, 4).map((p) => (
-            <div key={p.id} className="mb-3">
-              <div className="mb-1 flex justify-between text-xs">
-                <span className="text-sub">{p.name}</span>
-                <span className="text-muted">{p.stats.progress_pct}%</span>
-              </div>
-              <SegmentedProgress stats={p.stats} />
-            </div>
+      <div className="mt-8">
+        <SectionLabel>Projects</SectionLabel>
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search projects"
+              className="w-56 rounded-lg border border-edge bg-surface py-1.5 pl-8 pr-3 text-xs text-ink outline-none placeholder:text-muted focus:border-accent"
+            />
+          </div>
+          <button onClick={() => setModality('all')} className={chip(modality === 'all')}>
+            All
+          </button>
+          {MODALITIES.filter((m) => counts[m]).map((m) => {
+            const Icon = MODALITY_ICON[m]
+            return (
+              <button key={m} onClick={() => setModality(m)} className={chip(modality === m)}>
+                <span className="flex items-center gap-1.5">
+                  <Icon className="h-3.5 w-3.5" />
+                  {m}
+                  <span className="tnum opacity-60">{counts[m]}</span>
+                </span>
+              </button>
+            )
+          })}
+          <span className="mx-1 h-5 w-px bg-edge" />
+          <button onClick={() => setStatus('any')} className={chip(status === 'any')}>
+            Any status
+          </button>
+          {STATUSES.map((s) => (
+            <button key={s} onClick={() => setStatus(s)} className={chip(status === s)}>
+              {s}
+            </button>
           ))}
-          <div className="mt-4 flex items-center gap-4 text-[11px] text-muted">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-good" />approved</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-series" />submitted</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent/70" />auto-labeled</span>
+          <div className="ml-auto flex items-center gap-2">
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="rounded-lg border border-edge bg-surface px-2.5 py-1.5 text-xs text-sub outline-none focus:border-accent"
+            >
+              <option value="completion">Sort: completion</option>
+              <option value="remaining">Sort: remaining</option>
+              <option value="labels">Sort: labels</option>
+              <option value="name">Sort: name</option>
+            </select>
+            <div className="flex overflow-hidden rounded-lg border border-edge">
+              {(['list', 'grid'] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  title={`${v} view`}
+                  className={`p-1.5 ${view === v ? 'bg-raised text-ink' : 'bg-surface text-muted hover:text-sub'}`}
+                >
+                  {v === 'list' ? <ListIcon /> : <GridIcon />}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      <h2 className="mb-3 mt-8 text-sm font-medium uppercase tracking-wide text-muted">Active projects</h2>
-      {projects.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-edge p-16 text-center text-muted">
-          <div className="text-3xl">🗂</div>
-          <div className="mt-2 text-sm">No projects yet — create one to start labeling.</div>
-          <button
-            onClick={() => setShowNewProject(true)}
-            className="mt-4 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/85"
-          >
-            + New project
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {featured.map((p) => (
-            <ProjectCard key={p.id} p={p} />
-          ))}
-        </div>
-      )}
-      {rest.length > 0 && (
-        <>
-          <h2 className="mb-3 mt-8 text-sm font-medium uppercase tracking-wide text-muted">More projects</h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {rest.map((p) => (
+        {visible.length === 0 ? (
+          <EmptyState
+            title={projects.length === 0 ? 'No projects yet' : 'Nothing matches those filters'}
+            hint={projects.length === 0 ? 'Create one to start labelling.' : undefined}
+            action={
+              projects.length === 0 ? (
+                <Button variant="primary" onClick={() => setShowNewProject(true)}>
+                  New project
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : view === 'grid' ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {visible.map((p) => (
               <ProjectCard key={p.id} p={p} />
             ))}
           </div>
-        </>
-      )}
+        ) : (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse">
+                <thead>
+                  <tr className="bg-raised text-[11px] uppercase tracking-wider text-muted">
+                    <th className="py-2.5 pl-5 pr-3 text-left font-semibold">Project</th>
+                    <th className="px-3 py-2.5 text-left font-semibold">Modality</th>
+                    <th className="px-3 py-2.5 text-left font-semibold">Progress</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">Remaining</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">Labels</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">Quality</th>
+                    <th className="px-3 py-2.5 text-left font-semibold">Status</th>
+                    <th className="py-2.5 pl-3 pr-4" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((p) => (
+                    <ProjectRow key={p.id} p={p} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+      </div>
+
+      <div className="mt-8">
+        <SectionLabel>Throughput and stage mix</SectionLabel>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          <Card className="p-5 lg:col-span-3">
+            <div className="mb-3 flex items-baseline gap-2">
+              <span className="text-sm font-medium text-ink">Labelling throughput</span>
+              <span className="text-xs text-muted">last 14 days</span>
+            </div>
+            <ThroughputChart data={dash.throughput} />
+          </Card>
+          <Card className="p-5 lg:col-span-2">
+            <div className="mb-4 flex items-baseline gap-2">
+              <span className="text-sm font-medium text-ink">Pipeline</span>
+              <span className="tnum text-xs text-muted">{projects.length} projects</span>
+            </div>
+            {projects.map((p) => (
+              <div key={p.id} className="mb-3.5">
+                <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs">
+                  <span className="truncate text-sub">{p.name}</span>
+                  <span className="tnum shrink-0 text-muted">{p.stats.progress_pct}%</span>
+                </div>
+                <SegmentedProgress stats={p.stats} className="h-1.5" />
+              </div>
+            ))}
+            <div className="mt-4 border-t border-edge pt-3">
+              <ProgressLegend />
+            </div>
+          </Card>
+        </div>
+      </div>
 
       {showNewProject && <NewProjectDialog onClose={() => setShowNewProject(false)} />}
     </div>

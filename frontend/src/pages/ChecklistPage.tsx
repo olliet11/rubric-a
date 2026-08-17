@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CHECKLIST, CHECKLIST_TOTAL } from '../checklist'
+import { Button, Card, PageHeader } from '../components/ui'
 
 const STORAGE_KEY = 'rubric-a:demo-checklist'
 
@@ -16,8 +17,8 @@ function loadTicked(): Set<number> {
 function Tick({ on }: { on: boolean }) {
   return (
     <span
-      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none ${
-        on ? 'border-good bg-good text-white' : 'border-edge bg-raised text-transparent'
+      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none transition-colors ${
+        on ? 'border-accent bg-accent text-white' : 'border-edge bg-surface text-transparent'
       }`}
     >
       ✓
@@ -45,40 +46,35 @@ export default function ChecklistPage() {
   const pct = Math.round((100 * done) / CHECKLIST_TOTAL)
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Demo checklist</h1>
-          <p className="mt-1 text-sm text-muted">Client capability list — tick what the platform covers today.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-sub">
-            <span className="text-lg font-semibold text-ink">{done}</span>
-            <span className="text-muted"> / {CHECKLIST_TOTAL} ticked</span>
-          </span>
-          <button
-            onClick={() => setTicked(new Set())}
-            disabled={done === 0}
-            className="rounded-lg border border-edge px-3 py-1.5 text-sm text-sub hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-edge disabled:hover:text-sub"
-            title="Untick everything"
-          >
-            Clear all
-          </button>
-        </div>
+    <div className="mx-auto max-w-[900px]">
+      <PageHeader
+        title="Demo checklist"
+        subtitle="Client capability list — tick what the platform covers today."
+        actions={
+          <>
+            <span className="text-sm text-sub">
+              <span className="tnum text-lg font-semibold text-ink">{done}</span>
+              <span className="tnum text-muted"> / {CHECKLIST_TOTAL} ticked</span>
+            </span>
+            <Button onClick={() => setTicked(new Set())} disabled={done === 0} title="Untick everything">
+              Clear all
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-edge/70">
+        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
       </div>
 
-      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-raised">
-        <div className="h-full rounded-full bg-good transition-all" style={{ width: `${pct}%` }} />
-      </div>
-
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-3">
         {CHECKLIST.map((category) => {
           const catDone = category.items.filter((i) => ticked.has(i.id)).length
           return (
-            <section key={category.title} className="rounded-xl border border-edge bg-surface p-5">
-              <div className="mb-3 flex items-baseline justify-between">
-                <h2 className="text-sm font-medium text-sub">{category.title}</h2>
-                <span className="text-xs tabular-nums text-muted">
+            <Card key={category.title} className="p-5">
+              <div className="mb-3 flex items-baseline justify-between border-b border-edge pb-2">
+                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted">{category.title}</h2>
+                <span className="tnum text-xs text-muted">
                   {catDone}/{category.items.length}
                 </span>
               </div>
@@ -91,10 +87,10 @@ export default function ChecklistPage() {
                       onClick={() => toggle(item.id)}
                       role="checkbox"
                       aria-checked={on}
-                      className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-raised/60"
+                      className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-raised"
                     >
                       <Tick on={on} />
-                      <span className="w-6 shrink-0 text-xs tabular-nums text-muted">{item.id}</span>
+                      <span className="tnum w-6 shrink-0 text-xs text-muted">{item.id}</span>
                       <span className={`min-w-0 flex-1 text-sm ${on ? 'text-muted line-through' : 'text-ink'}`}>
                         {item.text}
                         {item.note && <span className="ml-1.5 text-xs text-muted no-underline">({item.note})</span>}
@@ -103,7 +99,7 @@ export default function ChecklistPage() {
                   )
                 })}
               </div>
-            </section>
+            </Card>
           )
         })}
       </div>

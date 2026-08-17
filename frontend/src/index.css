@@ -13,16 +13,30 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
+/* Numbers, paths, ids and durations are set in mono throughout — it keeps columns
+   of figures aligned and makes object keys read as data rather than prose. */
+.tnum {
+  @apply font-mono tabular-nums;
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #383835;
+  background: #cfd5dc;
   border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b8c0ca;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* the dark editor canvas gets its own scrollbar treatment */
+.canvas-scroll::-webkit-scrollbar-thumb {
+  background: #39434f;
 }
 
 @keyframes slide-in {

@@ -102,7 +102,7 @@ function OverlayViewer({
   }
   // video/audio fallback: side-by-side result lists
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-4">
       {[annA, annB].filter(Boolean).map((ann) => (
         <div key={ann!.id} className="rounded-lg border border-edge bg-surface p-4 text-xs text-sub">
           <div className="mb-2 font-medium text-ink">{ann!.author_name}</div>
@@ -171,7 +171,7 @@ export default function ConsensusReview({ project }: { project: Project }) {
       decisions,
       user_id: currentUser?.id ?? 3,
     })
-    setToast('✅ Consensus saved — quality updated')
+    setToast('Consensus saved — quality updated')
     setTimeout(() => setToast(''), 2500)
     setActiveTaskId(null)
     qc.invalidateQueries()
@@ -180,7 +180,7 @@ export default function ConsensusReview({ project }: { project: Project }) {
   async function simpleReview(verdict: 'approved' | 'rejected') {
     if (!annA) return
     await api.review(annA.id, { verdict, user_id: currentUser?.id ?? 3 })
-    setToast(verdict === 'approved' ? '✅ Approved' : '✕ Rejected — sent back')
+    setToast(verdict === 'approved' ? 'Approved' : 'Rejected — sent back')
     setTimeout(() => setToast(''), 2500)
     setActiveTaskId(null)
     qc.invalidateQueries()
@@ -201,7 +201,7 @@ export default function ConsensusReview({ project }: { project: Project }) {
           <button
             key={e.task_id}
             onClick={() => setActiveTaskId(e.task_id)}
-            className={`flex w-full items-center justify-between rounded-lg border p-3 text-left ${entry?.task_id === e.task_id ? 'border-accent bg-accent/10' : 'border-edge bg-surface hover:border-accent/50'} ${e.resolved ? 'opacity-50' : ''}`}
+            className={`flex w-full items-center justify-between rounded-lg border p-3 text-left ${entry?.task_id === e.task_id ? 'border-accent bg-accentsoft' : 'border-edge bg-surface hover:border-accent/50'} ${e.resolved ? 'opacity-50' : ''}`}
           >
             <div>
               <div className="text-sm">Task #{e.task_id}</div>
@@ -287,7 +287,7 @@ export default function ConsensusReview({ project }: { project: Project }) {
                   <button onClick={() => resolve('b')} className="rounded-lg border border-edge bg-surface px-4 py-2 text-sm hover:border-accent">
                     Accept {annB.author_name?.split(' ')[0]}'s
                   </button>
-                  <button onClick={() => resolve('merge')} className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/85">
+                  <button onClick={() => resolve('merge')} className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accentink">
                     ⚖ Merge as consensus ({mergeResult.length} labels)
                   </button>
                 </>

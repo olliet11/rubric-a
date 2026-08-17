@@ -56,7 +56,7 @@ export default function AddTasks({ project, onClose }: { project: Project; onClo
   const canSubmit = files.length > 0 || (project.modality === 'text' && pasted.trim().length > 0)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30" onClick={onClose}>
       <div className="w-[32rem] rounded-xl border border-edge bg-surface p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <div>
@@ -82,7 +82,7 @@ export default function AddTasks({ project, onClose }: { project: Project; onClo
           }}
           onClick={() => inputRef.current?.click()}
           className={`mt-5 cursor-pointer rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
-            dragOver ? 'border-accent bg-accent/10' : 'border-edge hover:border-accent/60'
+            dragOver ? 'border-accent bg-accentsoft' : 'border-edge hover:border-accent/60'
           }`}
         >
           <div className="text-3xl">📤</div>
@@ -126,9 +126,9 @@ export default function AddTasks({ project, onClose }: { project: Project; onClo
 
         {result && (
           <div className="mt-3 rounded-lg border border-good/40 bg-good/10 p-3 text-xs text-good">
-            ✅ {result.created} task{result.created === 1 ? '' : 's'} created
+            {result.created} task{result.created === 1 ? '' : 's'} created
             {result.errors.map((e) => (
-              <div key={e.file} className="mt-1 text-warn">⚠ {e.file}: {e.error}</div>
+              <div key={e.file} className="mt-1 text-warn">{e.file}: {e.error}</div>
             ))}
           </div>
         )}
@@ -141,7 +141,7 @@ export default function AddTasks({ project, onClose }: { project: Project; onClo
           <button
             onClick={submit}
             disabled={busy || !canSubmit}
-            className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/85 disabled:opacity-40"
+            className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accentink disabled:opacity-40"
           >
             {busy ? 'Uploading…' : `Add ${files.length + (project.modality === 'text' && pasted.trim() ? 1 : 0) || ''} task${files.length === 1 && !pasted.trim() ? '' : 's'}`}
           </button>

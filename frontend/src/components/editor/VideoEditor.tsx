@@ -198,17 +198,20 @@ export default function VideoEditor(props: EditorProps) {
       {/* transport + FPS-based frame timeline */}
       <div className="mt-3 w-full" style={{ maxWidth: size.w }}>
         <div className="flex items-center gap-2">
-          <button onClick={() => setPlaying((p) => !p)} className="rounded-md border border-edge bg-raised px-3 py-1 text-sm hover:border-accent">
-            {playing ? '⏸' : '▶'}
+          <button
+            onClick={() => setPlaying((p) => !p)}
+            className="rounded-lg border border-canvasedge px-3 py-1 text-xs text-white hover:border-accent hover:text-accent"
+          >
+            {playing ? 'Pause' : 'Play'}
           </button>
-          <button onClick={() => seekTo(frame - 1)} className="rounded-md border border-edge bg-raised px-2 py-1 text-sm" title=", key">
+          <button onClick={() => seekTo(frame - 1)} className="rounded-lg border border-canvasedge px-2 py-1 text-sm text-white hover:border-accent" title=", key">
             ‹
           </button>
-          <button onClick={() => seekTo(frame + 1)} className="rounded-md border border-edge bg-raised px-2 py-1 text-sm" title=". key">
+          <button onClick={() => seekTo(frame + 1)} className="rounded-lg border border-canvasedge px-2 py-1 text-sm text-white hover:border-accent" title=". key">
             ›
           </button>
-          <span className="ml-2 text-xs tabular-nums text-sub">
-            frame <span className="font-semibold text-ink">{frame}</span> / {frameCount - 1} · {fps} fps ·{' '}
+          <span className="tnum ml-2 text-xs text-muted">
+            frame <span className="font-semibold text-white">{frame}</span> / {frameCount - 1} · {fps} fps ·{' '}
             {(frame / fps).toFixed(2)}s
           </span>
           <span className="ml-auto text-[11px] text-muted">◆ keyframe · dashed = interpolated</span>
@@ -227,13 +230,13 @@ export default function VideoEditor(props: EditorProps) {
           {/* ruler: major tick every second (= fps frames) */}
           {Array.from({ length: Math.floor((frameCount - 1) / fps) + 1 }, (_, s) => (
             <g key={s}>
-              <line x1={frameX(s * fps)} x2={frameX(s * fps)} y1={2} y2={12} stroke="#898781" strokeWidth={1} />
-              <text x={frameX(s * fps) + 3} y={11} fontSize={8.5} fill="#898781">
+              <line x1={frameX(s * fps)} x2={frameX(s * fps)} y1={2} y2={12} stroke="#6B7684" strokeWidth={1} />
+              <text x={frameX(s * fps) + 3} y={11} fontSize={8.5} fill="#6B7684">
                 {s * fps}
               </text>
             </g>
           ))}
-          <line x1={8} x2={TL_W - 8} y1={13} y2={13} stroke="#383835" strokeWidth={1} />
+          <line x1={8} x2={TL_W - 8} y1={13} y2={13} stroke="#2C3542" strokeWidth={1} />
           {/* per-track keyframe rows */}
           {tracks.map((t, row) => {
             const color = colorOf(t.value.labels?.[0])
@@ -250,7 +253,7 @@ export default function VideoEditor(props: EditorProps) {
                   <path
                     key={k.frame}
                     d={`M ${frameX(k.frame)} ${y - 4} l 4 4 l -4 4 l -4 -4 Z`}
-                    fill={k.enabled ? color : '#0d0d0d'}
+                    fill={k.enabled ? color : '#161C25'}
                     stroke={color}
                     strokeWidth={1}
                   />

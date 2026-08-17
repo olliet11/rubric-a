@@ -74,6 +74,21 @@ Full presenter script with talk-track hints: `README.md` § "The demo script".
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+### UI conventions (light theme)
+
+The product chrome is light: `page` behind, white `surface` cards, `edge` borders, green
+`accent` for actions with the `accentsoft`/`accentink` pair for tinted states. Tokens live in
+`tailwind.config.js` — use the names, never raw hex, so a retheme stays a one-file change.
+Numbers, object keys, ids and durations take the `.tnum` class (mono + tabular figures) so
+columns of figures line up and keys read as data. Icons are inline SVGs in `components/icons.tsx`
+rather than a dependency; there are no emoji in the UI. The annotation editor is the one dark
+surface — media and overlays need it — via the `canvas`/`canvasraised`/`canvasedge` tokens, with
+light chrome around it.
+
+Top-level nav is Home · Data · Annotate · Review · Team · Export · Demo checklist. Annotate,
+Review and Export are cross-project entry points built on the existing per-project endpoints;
+the project page keeps its own Review and Export tabs, which they link into.
+
 ### Key design decisions (don't accidentally undo these)
 
 1. **Unified result schema** (Label-Studio style). Annotations and predictions store the same
@@ -139,10 +154,13 @@ backend/
                            uploads, export round-trips (pycocotools)
 frontend/src/
   api/ client.ts types.ts  store.ts (zustand: current user)
-  App.tsx                  shell: sidebar, user picker, model-readiness dot
+  App.tsx                  shell: sidebar nav, source + user chips, model-readiness dot
   checklist.ts             demo-checklist capability list (data only)
-  pages/                   DashboardPage ConnectSourcePage ProjectPage AnnotatePage ChecklistPage
-  components/              AddTasks OntologyEditor ConsensusReview ExportPanel
+  pages/                   DashboardPage (command centre) ConnectSourcePage AnnotateHubPage
+                           ReviewPage TeamPage ExportPage ProjectPage AnnotatePage (editor)
+                           ChecklistPage
+  components/              ui.tsx (Card/Button/Pill/StatTile/SegmentedProgress) icons.tsx
+                           AddTasks OntologyEditor ConsensusReview ExportPanel
     editor/                ImageCanvas (konva) VideoEditor (+interpolate, FPS timeline)
                            AudioEditor (wavesurfer v7 + server peaks) TextEditor common.ts
 deploy/                    Caddyfile, ec2-userdata.sh, AWS.md (full deployment guide)

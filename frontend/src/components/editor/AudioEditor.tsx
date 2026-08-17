@@ -38,8 +38,8 @@ export default function AudioEditor(props: EditorProps) {
         peaks: peaks ? [peaks] : undefined,
         duration,
         height: 132,
-        waveColor: '#52514e',
-        progressColor: '#7C5CFF',
+        waveColor: '#4C7F45',
+        progressColor: '#6FC45C',
         cursorColor: '#ffffff',
         barWidth: 2,
         barGap: 1,
@@ -129,7 +129,7 @@ export default function AudioEditor(props: EditorProps) {
         color: hexToRgba(color, 0.12),
         drag: false,
         resize: false,
-        content: `✦ ${(s.value.text ?? '').slice(0, 28)}`,
+        content: (s.value.text ?? '').slice(0, 28),
       })
     }
     syncing.current = false
@@ -139,15 +139,15 @@ export default function AudioEditor(props: EditorProps) {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="rounded-xl border border-edge bg-surface p-5">
+      <div className="rounded-xl border border-canvasedge bg-canvasraised p-5">
         <div ref={containerRef} />
         <div className="mt-3 flex items-center gap-3">
           <button
             onClick={() => wsRef.current?.playPause()}
             disabled={!ready}
-            className="rounded-md border border-edge bg-raised px-4 py-1.5 text-sm hover:border-accent disabled:opacity-40"
+            className="rounded-lg border border-canvasedge px-4 py-1.5 text-sm text-white hover:border-accent hover:text-accent disabled:opacity-40"
           >
-            {playing ? '⏸ Pause' : '▶ Play'}
+            {playing ? 'Pause' : 'Play'}
           </button>
           <span className="text-xs text-muted">
             {ready ? `${(task.meta.duration ?? 0).toFixed(1)}s · drag on the waveform to create a ${activeLabel} region` : 'decoding waveform…'}
@@ -156,7 +156,7 @@ export default function AudioEditor(props: EditorProps) {
       </div>
 
       {selected && (
-        <div className="mt-4 rounded-xl border border-edge bg-surface p-4">
+        <div className="mt-4 rounded-xl border border-canvasedge bg-canvasraised p-4">
           <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">
             Transcript — {selected.value.start?.toFixed(2)}s → {selected.value.end?.toFixed(2)}s
           </div>
@@ -166,7 +166,7 @@ export default function AudioEditor(props: EditorProps) {
               setItems((its) => its.map((i) => (i.id === selected.id ? { ...i, value: { ...i.value, text: e.target.value } } : i)))
             }
             placeholder="Type the transcription for this segment…"
-            className="h-24 w-full resize-none rounded-md border border-edge bg-raised p-3 text-sm text-sub outline-none focus:border-accent"
+            className="h-24 w-full resize-none rounded-lg border border-canvasedge bg-canvas p-3 text-sm text-white outline-none focus:border-accent"
           />
         </div>
       )}

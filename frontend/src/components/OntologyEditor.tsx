@@ -81,7 +81,7 @@ export default function OntologyEditor({ project, onClose }: { project: Project;
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30" onClick={onClose}>
       <div
         className="max-h-[85vh] w-[34rem] overflow-auto rounded-xl border border-edge bg-surface p-6"
         onClick={(e) => e.stopPropagation()}
@@ -164,7 +164,7 @@ export default function OntologyEditor({ project, onClose }: { project: Project;
           <button
             onClick={save}
             disabled={saving || invalid || rows.length === 0}
-            className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/85 disabled:opacity-40"
+            className="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accentink disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Save ontology'}
           </button>
