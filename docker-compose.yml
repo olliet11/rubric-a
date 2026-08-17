@@ -9,6 +9,9 @@ services:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     volumes:
       - ./data:/data
+      # Host-side weights cache. Lets an operator drop the YuNet .onnx in ahead of time
+      # when the host can't reach GitHub, and keeps it across image rebuilds.
+      - ./backend/models:/srv/backend/models
     expose:
       - "8000"
     ports:

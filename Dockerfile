@@ -25,12 +25,20 @@ RUN pip install --no-cache-dir ./backend
 # Bake model weights into the image so first run on a fresh host is instant.
 # The YuNet face model lands in backend/app/../models (outside the /data volume, so a
 # fresh volume doesn't trigger a re-download).
-RUN python -m spacy download en_core_web_sm \
+# `spacy download` resolves the model through the GitHub API, which rate-limits (429)
+# and fails the build from a cold host. Install the wheel by URL instead — same
+# artefact, pinned, no lookup.
+ARG SPACY_MODEL_URL=https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+RUN pip install --no-cache-dir "$SPACY_MODEL_URL" \
     && cd /srv && python -c "from ultralytics import YOLO, SAM; YOLO('yolo11n.pt'); SAM('mobile_sam.pt')" \
     && python -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')"
 
-# From /srv/backend so the cache lands in the same models/ dir the server resolves at runtime
-RUN cd /srv/backend && python -c "from app.ai.face_detect import detector; detector.load()"
+# From /srv/backend so the cache lands in the same models/ dir the server resolves at runtime.
+# Pre-baking the face model is an optimisation, not a requirement: GitHub rate-limits
+# datacentre IPs (404/429) and the runtime already reports the model as unavailable and
+# skips face labels rather than failing. Never let it break the image build.
+RUN cd /srv/backend && python -c "from app.ai.face_detect import detector; detector.load()" \
+    || echo "face model not pre-baked; will be fetched on first use"
 
 COPY --from=frontend /app/dist frontend/dist
 
