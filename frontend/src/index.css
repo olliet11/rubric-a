@@ -13,10 +13,10 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-/* Numbers, paths, ids and durations are set in mono throughout — it keeps columns
-   of figures aligned and makes object keys read as data rather than prose. */
+/* Figures use the UI sans with tabular (fixed-width) numerals, so columns of numbers
+   still line up without the page reading like a terminal. */
 .tnum {
-  @apply font-mono tabular-nums;
+  @apply tabular-nums;
 }
 
 ::-webkit-scrollbar {

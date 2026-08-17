@@ -316,7 +316,10 @@ export default function DashboardPage() {
               </button>
             )
           })}
-          <span className="mx-1 h-5 w-px bg-edge" />
+        </div>
+
+        {/* status filters get their own row — mixed in above they wrapped raggedly */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <button onClick={() => setStatus('any')} className={chip(status === 'any')}>
             Any status
           </button>

@@ -122,7 +122,7 @@ function SourceChip() {
   return (
     <span className="flex items-center gap-1.5 rounded-lg border border-edge bg-surface px-3 py-1.5 text-xs text-sub">
       <SourceIcon className="h-4 w-4 text-muted" />
-      <span className="font-mono">{connected.name}</span>
+      <span>{connected.name}</span>
     </span>
   )
 }

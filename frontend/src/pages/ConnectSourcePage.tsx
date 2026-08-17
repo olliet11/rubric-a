@@ -132,7 +132,7 @@ export default function ConnectSourcePage() {
               <input
                 readOnly
                 value={v}
-                className="mt-1.5 w-full rounded-lg border border-edge bg-raised px-3 py-2 font-mono text-xs text-sub outline-none"
+                className="mt-1.5 w-full rounded-lg border border-edge bg-raised px-3 py-2 text-xs text-sub outline-none"
               />
             </label>
           ))}
@@ -141,7 +141,7 @@ export default function ConnectSourcePage() {
             <input
               readOnly
               value={source.config.secret_masked}
-              className="mt-1.5 w-full rounded-lg border border-edge bg-raised px-3 py-2 font-mono text-xs text-sub outline-none"
+              className="mt-1.5 w-full rounded-lg border border-edge bg-raised px-3 py-2 text-xs text-sub outline-none"
             />
           </label>
         </div>
@@ -210,7 +210,7 @@ export default function ConnectSourcePage() {
                     return (
                       <tr key={f.id} className="animate-slide-in border-b border-edge last:border-0">
                         <td className="py-2 pl-4 pr-1 text-muted">{Icon && <Icon className="h-3.5 w-3.5" />}</td>
-                        <td className="px-2 py-2 font-mono text-xs text-sub">{f.key}</td>
+                        <td className="px-2 py-2 text-xs text-sub">{f.key}</td>
                         <td className="tnum px-3 py-2 text-right text-xs text-muted">{human(f.size_bytes)}</td>
                         <td className="py-2 pl-3 pr-4 text-right">
                           {f.imported_task_id ? <Pill tone="good">imported</Pill> : <Pill>new</Pill>}

@@ -289,7 +289,7 @@ export default function AnnotatePage() {
           {project.name}
         </Link>
         <span className="text-muted">/</span>
-        <span className="truncate font-mono text-xs text-ink">{mediaKey.split('/').pop()}</span>
+        <span className="truncate text-xs text-ink">{mediaKey.split('/').pop()}</span>
         {task.auto_label?.flagged && (
           <span className="ml-2">
             <Pill tone="warn">flagged for review</Pill>
@@ -305,7 +305,7 @@ export default function AnnotatePage() {
               <Icon className="h-3.5 w-3.5 text-accent" />
               {project.modality}
             </span>
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{mediaKey}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-muted">{mediaKey}</span>
             <button
               onClick={runPredict}
               disabled={!!busy || !modelReady}
